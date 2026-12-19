@@ -2,3 +2,6 @@ __pycache__/
 .DS_Store
 out/
 tools/devserver/.cert/
+
+target/
+.100x/
