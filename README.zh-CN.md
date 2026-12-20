@@ -38,16 +38,33 @@
 
 **初版已知限制**：在 175% 显示缩放的机器上，内嵌页面会被放大裁切，底部的下载按钮可能看不到。此时请改用本地网页版，或把 Windows 显示缩放调到 100%。
 
-## 从源码构建
+## 发布包制作说明
 
-```powershell
-cargo +nightly build --release              # 原生版 exe
-cargo +nightly build --release --bin local_server  # 本地服务
-.100x\build-web-package.ps1                 # 生成 vrm-local-web/ 文件夹
-.100x\make-release.ps1                      # 生成两个发布 ZIP 与 SHA256SUMS.txt
-```
+两个发布包都可以在仓库根目录用 PowerShell 重建；脚本在 `scripts/release/`，不需要 Python、Node 或 npm。需要 Rust nightly（gpui-macros 使用了 nightly 特性）。
 
-需要 Rust nightly（gpui-macros 使用了 nightly 特性）。发布包位于 `releases/`。
+### 本地网页版
+
+1. `cargo +nightly build --release --bin local_server` — 生成约 220 KB 的 `target/release/local_server.exe`。它只监听 `127.0.0.1:8765`（被占用时试到 8774），每个连接一个线程，用 `ShellExecuteW` 打开默认浏览器。
+2. `.\scripts\release\build-web-package.ps1` — 生成 `vrm-local-web/` 文件夹，包含：
+   - `web/`：`web/` 源码的完整拷贝（HTML、ES 模块、three.js / three-vrm / mediapipe 库、服装与贴图资源，约 150 MB）；
+   - `local-server.exe`：上面的本地静态服务；
+   - `start-local.cmd`：UTF-8 无 BOM 的一键启动器（先 `chcp 65001`，再运行 exe）；
+   - `README.md`：中文使用说明。
+3. 验证：双击 `start-local.cmd`，浏览器打开 `http://127.0.0.1:8765/editor/`，界面为中文、`EN / 中文` 可切换，VRM/GLB 下载可用；关闭命令行窗口即停止服务。
+4. `.\scripts\release\make-release.ps1` 把它打成 `releases/vrm-avatar-maker-local-web-v0.1.0.zip`（约 137 MB），ZIP 内文件位于根目录。
+
+### Windows 原生版
+
+1. `cargo +nightly build --release` — 生成 `target/release/vrm-avatar-studio.exe`（约 18.4 MB）。内含 GPUI 窗口、wry/WebView2 内嵌编辑器、回环静态服务、语言桥接与下载目录选择。
+2. 打包目录由脚本组装：exe + `web/` 完整资源 + 中文 `README.txt`。程序从 exe 所在目录向上最多找 4 层定位 `web/editor/index.html`，设置与最近文件夹保存在 `%APPDATA%\VrmAvatarStudio\`。
+3. 验证：双击 exe，确认只监听回环地址、面板语言可切换、下载时先弹文件夹选择框且默认定位最近文件夹。
+4. `.\scripts\release\make-release.ps1` 生成 `releases/vrm-avatar-studio-v0.1.0-win-x64.zip`（约 144 MB）。
+
+### 校验与发布
+
+- 同一脚本会写出 `releases/SHA256SUMS.txt`，用 `Get-FileHash <文件> -Algorithm SHA256` 可校验。
+- 两个 ZIP 的文本文件均为 UTF-8 无 BOM；发布说明也用 UTF-8 提交，避免中文变成问号。
+- 发布地址：https://github.com/wdd500/vrm-avatar-maker/releases/tag/v0.1.0
 
 ## 隐私
 
