@@ -1,5 +1,7 @@
 # VRM Avatar Maker
 
+[简体中文说明](README.zh-CN.md) · 原项目 / original project: https://github.com/ffunch/vrm-avatar-maker
+
 Make a realistic VRM 1.0 avatar in the browser: body, face, skin, eyes, hair, beard, glasses, hats,
 clothes and makeup, then download it. Everything an avatar is made of is CC0 (public domain), so the
 avatars are yours to use anywhere.
