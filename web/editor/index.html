@@ -18,9 +18,16 @@
   #view { flex: 1; position: relative; min-width: 0; }
   #view canvas { display: block; width: 100%; height: 100%; }
   h1 { font-size: 17px; margin: 4px 0 10px; }
+  /* Title row: the app name and its own language switch (see i18n.js). */
+  .title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .title-row h1 { margin-bottom: 10px; }
+  #lang { display: flex; gap: 4px; flex: none; }
+  #lang button { background: #2a2c31; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 2px 8px; font-size: 12px; cursor: pointer; }
+  #lang button.on { background: var(--accent); color: #1b1c1f; border-color: var(--accent); }
   details { border-top: 1px solid var(--line); padding: 6px 0; }
   summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
   label.slider { display: block; margin: 8px 0 2px; color: var(--muted); }
+  label.slider i { font-style: normal; }
   label.slider span { float: right; color: var(--fg); }
   input[type=range] { width: 100%; }
   .sub { color: var(--muted); margin: 10px 0 4px; font-size: 13px; }
@@ -143,120 +150,124 @@
 <div id="app">
 <div id="side">
   <div id="panel">
-    <h1>VRM Avatar Maker</h1>
-    <div id="quick"><button class="plain" id="surprise" title="A random person in one of the ready-made outfits">Surprise me</button><button class="plain" id="share" title="A link that opens this avatar in the maker">Copy link</button><button class="plain" id="photo" title="Face shape, skin tone, eye and hair color from your camera or photos of a face. Nothing is uploaded.">From a photo <span class="beta">beta</span></button></div>
+    <div class="title-row">
+      <h1 data-i18n="ui.title">VRM Avatar Maker</h1>
+      <div id="lang" role="group" aria-label="Language / 语言"><button type="button" data-lang="en">EN</button><button type="button" data-lang="zh">中文</button></div>
+    </div>
+    <div id="quick"><button class="plain" id="surprise" data-i18n="quick.surprise" data-i18n-title="quick.surprise.title">Surprise me</button><button class="plain" id="share" data-i18n="quick.share" data-i18n-title="quick.share.title">Copy link</button><button class="plain" id="photo" data-i18n-title="quick.photo.title"><span data-i18n="quick.photo">From a photo</span> <span class="beta">beta</span></button></div>
     <details id="start">
-      <summary>Start from a ready-made avatar</summary>
+      <summary data-i18n="sec.start">Start from a ready-made avatar</summary>
       <div class="tiles" id="presets"></div>
     </details>
     <details open>
-      <summary>Body</summary>
-      <label class="slider">Female – Male <span id="v-gender"></span><input type="range" id="gender" min="0" max="1" step="0.01"></label>
-      <label class="slider">Age <span id="v-age"></span><input type="range" id="age" min="0.1875" max="1" step="0.005"></label>
-      <label class="slider">Muscle <span id="v-muscle"></span><input type="range" id="muscle" min="0" max="1" step="0.01"></label>
-      <label class="slider">Weight <span id="v-weight"></span><input type="range" id="weight" min="0" max="1" step="0.01"></label>
-      <div class="sub">Facial features</div>
-      <label class="slider">African <span id="v-african"></span><input type="range" id="african" min="0" max="1" step="0.01"></label>
-      <label class="slider">Asian <span id="v-asian"></span><input type="range" id="asian" min="0" max="1" step="0.01"></label>
-      <label class="slider">European <span id="v-caucasian"></span><input type="range" id="caucasian" min="0" max="1" step="0.01"></label>
+      <summary data-i18n="sec.body">Body</summary>
+      <label class="slider"><i data-i18n="body.gender">Female – Male</i> <span id="v-gender"></span><input type="range" id="gender" min="0" max="1" step="0.01"></label>
+      <label class="slider"><i data-i18n="body.age">Age</i> <span id="v-age"></span><input type="range" id="age" min="0.1875" max="1" step="0.005"></label>
+      <label class="slider"><i data-i18n="body.muscle">Muscle</i> <span id="v-muscle"></span><input type="range" id="muscle" min="0" max="1" step="0.01"></label>
+      <label class="slider"><i data-i18n="body.weight">Weight</i> <span id="v-weight"></span><input type="range" id="weight" min="0" max="1" step="0.01"></label>
+      <div class="sub" data-i18n="body.features">Facial features</div>
+      <label class="slider"><i data-i18n="body.african">African</i> <span id="v-african"></span><input type="range" id="african" min="0" max="1" step="0.01"></label>
+      <label class="slider"><i data-i18n="body.asian">Asian</i> <span id="v-asian"></span><input type="range" id="asian" min="0" max="1" step="0.01"></label>
+      <label class="slider"><i data-i18n="body.european">European</i> <span id="v-caucasian"></span><input type="range" id="caucasian" min="0" max="1" step="0.01"></label>
     </details>
     <details open>
-      <summary>Skin and eyes</summary>
-      <label class="slider">Skin tone <input type="range" id="tone" min="0" max="1" step="0.01"></label>
-      <div class="sub">Skin color</div>
+      <summary data-i18n="sec.skin">Skin and eyes</summary>
+      <label class="slider"><i data-i18n="skin.tone">Skin tone</i> <input type="range" id="tone" min="0" max="1" step="0.01"></label>
+      <div class="sub" data-i18n="skin.color">Skin color</div>
       <div class="swatches" id="skin-color"></div>
-      <div class="sub">Eye color</div>
+      <div class="sub" data-i18n="skin.eyes">Eye color</div>
       <div class="swatches" id="eyes"></div>
     </details>
     <details open>
-      <summary>Hair</summary>
-      <div class="sub">Color</div>
+      <summary data-i18n="sec.hair">Hair</summary>
+      <div class="sub" data-i18n="hair.color">Color</div>
       <div class="swatches" id="hair-color"></div>
-      <div class="sub">Style</div>
+      <div class="sub" data-i18n="hair.style">Style</div>
       <div class="tiles" id="cat-hair"></div>
     </details>
     <details>
-      <summary>Face shape</summary>
+      <summary data-i18n="sec.face">Face shape</summary>
       <div id="face-shape"></div>
     </details>
     <details>
-      <summary>Beard, glasses, eyebrows</summary>
-      <div class="sub">Moustache</div>
+      <summary data-i18n="sec.brows">Beard, glasses, eyebrows</summary>
+      <div class="sub" data-i18n="brows.moustache">Moustache</div>
       <div class="tiles" id="cat-moustache"></div>
-      <div class="sub">Beard</div>
+      <div class="sub" data-i18n="brows.beard">Beard</div>
       <div class="tiles" id="cat-beard"></div>
-      <div class="sub">Glasses and masks</div>
+      <div class="sub" data-i18n="brows.glasses">Glasses and masks</div>
       <div class="tiles" id="cat-glasses"></div>
-      <div class="sub">Eyebrows</div>
-      <label class="slider">Height <span id="v-brow-height"></span><input type="range" id="brow-height" min="-0.5" max="1.5" step="0.1"></label>
+      <div class="sub" data-i18n="brows.eyebrows">Eyebrows</div>
+      <label class="slider"><i data-i18n="brows.height">Height</i> <span id="v-brow-height"></span><input type="range" id="brow-height" min="-0.5" max="1.5" step="0.1"></label>
       <div class="tiles" id="cat-eyebrows"></div>
     </details>
     <details>
-      <summary>Hat</summary>
+      <summary data-i18n="sec.hat">Hat</summary>
       <div class="tiles" id="cat-hat"></div>
     </details>
     <details>
-      <summary>Makeup</summary>
-      <div class="makeup"><span>Eye shadow</span><input type="range" id="mk-eyeshadow" min="0" max="1" step="0.01"><input type="color" id="mc-eyeshadow"></div>
-      <div class="makeup"><span>Lips</span><input type="range" id="mk-lips" min="0" max="1" step="0.01"><input type="color" id="mc-lips"></div>
-      <div class="makeup"><span>Nails</span><input type="range" id="mk-nails" min="0" max="1" step="0.01"><input type="color" id="mc-nails"></div>
+      <summary data-i18n="sec.makeup">Makeup</summary>
+      <div class="makeup"><span data-i18n="makeup.eyeshadow">Eye shadow</span><input type="range" id="mk-eyeshadow" min="0" max="1" step="0.01"><input type="color" id="mc-eyeshadow"></div>
+      <div class="makeup"><span data-i18n="makeup.lips">Lips</span><input type="range" id="mk-lips" min="0" max="1" step="0.01"><input type="color" id="mc-lips"></div>
+      <div class="makeup"><span data-i18n="makeup.nails">Nails</span><input type="range" id="mk-nails" min="0" max="1" step="0.01"><input type="color" id="mc-nails"></div>
     </details>
     <details>
-      <summary>Clothes</summary>
-      <div class="sub">Outfit</div>
+      <summary data-i18n="sec.clothes">Clothes</summary>
+      <div class="sub" data-i18n="clothes.outfit">Outfit</div>
       <div class="tiles" id="cat-outfit"></div>
-      <div class="sub">Top</div>
+      <div class="sub" data-i18n="clothes.top">Top</div>
       <div class="tiles" id="cat-top"></div>
-      <div class="sub">Bottom</div>
+      <div class="sub" data-i18n="clothes.bottom">Bottom</div>
       <div class="tiles" id="cat-bottom"></div>
-      <div class="sub">Shoes</div>
+      <div class="sub" data-i18n="clothes.shoes">Shoes</div>
       <div class="tiles" id="cat-shoes"></div>
     </details>
     <details>
-      <summary>Expressions</summary>
-      <div id="expr-row"><select id="expr"><option value="">Neutral</option></select>
-        <label><input type="checkbox" id="live"> Blink and talk</label></div>
+      <summary data-i18n="sec.expr">Expressions</summary>
+      <div id="expr-row"><select id="expr"><option value="" data-i18n="expr.neutral">Neutral</option></select>
+        <label><input type="checkbox" id="live"> <span data-i18n="expr.live">Blink and talk</span></label></div>
     </details>
-    <button class="glb" id="panel-glb" title="The same avatar as plain glTF, for Blender, game engines and 3D viewers that don't read VRM">Download as GLB</button>
-    <a id="panel-fixlink" href="../fix/" target="_blank">Avatar from elsewhere too big? Fix my VRM</a>
+    <button class="glb" id="panel-glb" data-i18n="glb.panel" data-i18n-title="glb.title">Download as GLB</button>
+    <a id="panel-fixlink" href="../fix/" target="_blank" data-i18n="fixlink">Avatar from elsewhere too big? Fix my VRM</a>
   </div>
   <div id="bar">
-    <input type="text" id="name" placeholder="Avatar name" maxlength="60">
+    <input type="text" id="name" data-i18n-placeholder="bar.name" placeholder="Avatar name" maxlength="60">
     <button class="main" id="send" hidden></button>
-    <button class="main" id="download">Download VRM</button>
-    <button class="plain" id="open">Open VRM…</button>
-    <button class="glb" id="download-glb" title="The same avatar as plain glTF, for Blender, game engines and 3D viewers that don't read VRM">Download as GLB (for Blender, game engines)</button>
+    <button class="main" id="download" data-i18n="bar.download">Download VRM</button>
+    <button class="plain" id="open" data-i18n="bar.open">Open VRM…</button>
+    <button class="glb" id="download-glb" data-i18n="bar.glb" data-i18n-title="glb.title">Download as GLB (for Blender, game engines)</button>
     <input type="file" id="file" accept=".vrm,.glb" hidden>
-    <a id="fixlink" href="../fix/" target="_blank">Avatar from elsewhere too big? Fix my VRM</a>
+    <a id="fixlink" href="../fix/" target="_blank" data-i18n="fixlink">Avatar from elsewhere too big? Fix my VRM</a>
   </div>
 </div>
   <div id="view">
-    <div id="loading">Loading…</div>
+    <div id="loading" data-i18n="view.loading">Loading…</div>
     <div id="camera">
-      <span id="poses" hidden><button data-pose="seated" class="on">Seated</button><button data-pose="standing">Standing</button></span>
-      <button id="preview" title="See the downloaded avatar moving: hair physics, eyes that follow you, blinking">Preview</button>
-      <button data-cam="face">Face</button><button data-cam="body">Body</button>
+      <span id="poses" hidden><button data-pose="seated" class="on" data-i18n="cam.seated">Seated</button><button data-pose="standing" data-i18n="cam.standing">Standing</button></span>
+      <button id="preview" data-i18n="cam.preview" data-i18n-title="cam.preview.title">Preview</button>
+      <button data-cam="face" data-i18n="cam.face">Face</button><button data-cam="body" data-i18n="cam.body">Body</button>
     </div>
     <div id="status"></div>
   </div>
 </div>
 
 <div id="photo-box" hidden><div class="card">
-  <h2>From a photo <span class="beta">beta</span></h2>
+  <h2><span data-i18n="photo.title">From a photo</span> <span class="beta">beta</span></h2>
   <div id="photo-cam" hidden>
     <video id="photo-video" playsinline muted></video>
     <div id="cam-flash"></div>
     <div id="cam-count"></div>
     <div id="cam-steps"><span>1 Straight</span><span>2 Turned</span><span>3 Other way</span></div>
-    <div id="cam-say"><b></b><small></small><button class="main" id="cam-go" hidden>Start</button></div>
+    <div id="cam-say"><b></b><small></small><button class="main" id="cam-go" data-i18n="photo.start" hidden>Start</button></div>
   </div>
   <canvas id="photo-canvas" width="300" height="300"></canvas>
   <p id="photo-status"></p>
-  <div id="photo-start" class="row"><button class="plain" id="photo-pick">Choose photos…</button><button class="main" id="photo-camera">Use the camera</button></div>
-  <p class="hint">Best: a neutral face, even light, no glasses. Set Female–Male and age first. Nothing is uploaded: the face is measured here in your browser.</p>
-  <div class="row"><button class="plain" id="photo-take" hidden>Take now</button><button class="plain" id="photo-undo" hidden>Undo</button><button class="main" id="photo-done">Done</button></div>
+  <div id="photo-start" class="row"><button class="plain" id="photo-pick" data-i18n="photo.pick">Choose photos…</button><button class="main" id="photo-camera" data-i18n="photo.camera">Use the camera</button></div>
+  <p class="hint" data-i18n="photo.hint">Best: a neutral face, even light, no glasses. Set Female–Male and age first. Nothing is uploaded: the face is measured here in your browser.</p>
+  <div class="row"><button class="plain" id="photo-take" data-i18n="photo.take" hidden>Take now</button><button class="plain" id="photo-undo" data-i18n="photo.undo" hidden>Undo</button><button class="main" id="photo-done" data-i18n="photo.done">Done</button></div>
 </div></div>
 <input type="file" id="photo-file" accept="image/*" multiple hidden>
+<script type="module" src="./i18n.js"></script>
 <script type="module" src="./editor.js"></script>
 </body>
 </html>

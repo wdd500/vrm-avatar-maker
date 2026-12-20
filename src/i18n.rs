@@ -1,9 +1,10 @@
 //! Language state for the native shell.
 //!
-//! The locale is one of two values, is persisted as a tiny JSON file, and every
-//! string shown by GPUI comes from `Strings`. Keeping the dictionaries here makes
-//! a missing translation a compile-time-visible omission rather than a stray
-//! English word in the Chinese UI.
+//! The editor page owns the language setting (web/editor/i18n.js): it shows
+//! EN/中文 inside its own frame and persists the choice in the WebView's
+//! localStorage. This file keeps the shell's side: the tiny settings.json
+//! (used as the seed for a fresh WebView storage and to redraw the native
+//! title bar after a restart) and the output folder for downloads.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,121 +16,38 @@ pub enum Locale {
 }
 
 impl Locale {
-    pub fn toggle(self) -> Self {
-        match self {
-            Locale::En => Locale::Zh,
-            Locale::Zh => Locale::En,
-        }
-    }
-
     pub fn code(self) -> &'static str {
         match self {
             Locale::En => "en",
             Locale::Zh => "zh",
         }
     }
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Locale::En => "EN",
-            Locale::Zh => "中文",
-        }
-    }
 }
 
-/// Every string the GPUI shell can show. One struct, two constructors: there is
-/// no path that falls back to a hard-coded English literal.
+/// The few strings the native window itself shows (title bar). The page
+/// carries every editor label; keeping these complete means a new native
+/// label gets both languages at once.
 pub struct Strings {
     pub app_title: &'static str,
-    pub app_subtitle: &'static str,
-    pub language: &'static str,
-    pub section_header: &'static str,
-    pub sections: [&'static str; 10],
-    pub actions: &'static str,
-    pub download_vrm: &'static str,
-    pub open_vrm: &'static str,
-    pub download_glb: &'static str,
-    pub surprise: &'static str,
-    pub copy_link: &'static str,
-    pub from_photo: &'static str,
-    pub status_ready: &'static str,
-    pub status_loading: &'static str,
-    pub status_offline: &'static str,
-    pub footer_local: &'static str,
-    pub footer_hint: &'static str,
 }
 
 pub fn strings(locale: Locale) -> Strings {
     match locale {
         Locale::En => Strings {
-            app_title: "VRM AVATAR STUDIO",
-            app_subtitle: "Make a realistic VRM 1.0 avatar",
-            language: "Language",
-            section_header: "BUILD YOUR AVATAR",
-            sections: [
-                "Start",
-                "Body",
-                "Skin and eyes",
-                "Hair",
-                "Face shape",
-                "Beard, glasses, eyebrows",
-                "Hat",
-                "Makeup",
-                "Clothes",
-                "Expressions",
-            ],
-            actions: "OUTPUT",
-            download_vrm: "Download VRM",
-            open_vrm: "Open VRM",
-            download_glb: "GLB",
-            surprise: "Surprise me",
-            copy_link: "Copy link",
-            from_photo: "From a photo",
-            status_ready: "Preview ready",
-            status_loading: "Loading local editor…",
-            status_offline: "Local assets only",
-            footer_local: "Runs entirely on this computer",
-            footer_hint: "Nothing is uploaded",
+            app_title: "VRM Avatar Maker",
         },
         Locale::Zh => Strings {
             app_title: "VRM 化身工坊",
-            app_subtitle: "制作写实风格的 VRM 1.0 虚拟形象",
-            language: "语言",
-            section_header: "打造你的化身",
-            sections: [
-                "起始形象",
-                "身体",
-                "皮肤与眼睛",
-                "发型",
-                "脸型",
-                "胡须、眼镜、眉毛",
-                "帽子",
-                "妆容",
-                "服装",
-                "表情",
-            ],
-            actions: "导出",
-            download_vrm: "下载 VRM",
-            open_vrm: "打开 VRM",
-            download_glb: "下载 GLB",
-            surprise: "随机生成",
-            copy_link: "复制链接",
-            from_photo: "从照片生成",
-            status_ready: "预览已就绪",
-            status_loading: "正在加载本地编辑器…",
-            status_offline: "仅使用本地资源",
-            footer_local: "所有操作均在本机完成",
-            footer_hint: "不会上传任何数据",
         },
     }
 }
 
 /// Pure parsing so the persisted value can be checked without touching disk.
 pub fn parse_locale(json: &str) -> Locale {
-    if json.contains("\"zh\"") {
-        Locale::Zh
-    } else {
+    if json.contains("\"en\"") {
         Locale::En
+    } else {
+        Locale::Zh // no file yet: match the page's default
     }
 }
 
@@ -155,10 +73,9 @@ pub fn settings_path() -> PathBuf {
 }
 
 pub fn load_locale() -> Locale {
-    let path = settings_path();
-    match fs::read_to_string(path) {
+    match fs::read_to_string(settings_path()) {
         Ok(text) => parse_locale(&text),
-        Err(_) => Locale::En,
+        Err(_) => Locale::Zh,
     }
 }
 
@@ -179,6 +96,64 @@ pub fn output_dir() -> PathBuf {
     PathBuf::from(".")
 }
 
+/// Recently chosen download folders, most recent first. Kept beside
+/// settings.json so the next download dialog opens on the last folder used.
+fn recent_folders_file() -> PathBuf {
+    settings_dir().join("recent-folders.txt")
+}
+
+pub const RECENT_LIMIT: usize = 5;
+
+/// Pure parsing/ordering so the memory can be checked without touching disk.
+pub fn parse_recent_folders(text: &str) -> Vec<PathBuf> {
+    text.trim_start_matches('\u{feff}')
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(PathBuf::from)
+        .collect()
+}
+
+pub fn push_recent_folder(list: &mut Vec<PathBuf>, dir: &Path) {
+    let dir = dir.to_path_buf();
+    list.retain(|p| p != &dir);
+    list.insert(0, dir);
+    list.truncate(RECENT_LIMIT);
+}
+
+pub fn load_recent_folders() -> Vec<PathBuf> {
+    parse_recent_folders(&fs::read_to_string(recent_folders_file()).unwrap_or_default())
+}
+
+pub fn load_download_dir() -> PathBuf {
+    load_recent_folders()
+        .into_iter()
+        .next()
+        .unwrap_or_else(output_dir)
+}
+
+pub fn remember_folder(dir: &Path) -> std::io::Result<()> {
+    let mut list = load_recent_folders();
+    push_recent_folder(&mut list, dir);
+    let text = list
+        .iter()
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect::<Vec<_>>()
+        .join("\n");
+    fs::create_dir_all(settings_dir())?;
+    fs::write(recent_folders_file(), text.as_bytes())
+}
+
+/// Where the WebView keeps its own storage (cookies, cache). The language is
+/// NOT remembered here: the shell's port changes on every launch, so it puts
+/// the saved locale in the page address instead.
+pub fn webview_data_dir() -> PathBuf {
+    if let Ok(dir) = std::env::var("VRM_WEBVIEW_DATA_DIR") {
+        return PathBuf::from(dir);
+    }
+    settings_dir().join("webview")
+}
+
 pub fn ensure_output_dir(dir: &Path) -> std::io::Result<()> {
     fs::create_dir_all(dir)
 }
@@ -188,10 +163,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_both_locales_and_defaults() {
+    fn parses_both_locales_and_defaults_to_zh() {
         assert_eq!(parse_locale("{\"locale\":\"zh\"}\n"), Locale::Zh);
         assert_eq!(parse_locale("{\"locale\":\"en\"}\n"), Locale::En);
-        assert_eq!(parse_locale("{}"), Locale::En);
+        assert_eq!(parse_locale("{}"), Locale::Zh); // matches the page's default
     }
 
     #[test]
@@ -201,14 +176,45 @@ mod tests {
     }
 
     #[test]
-    fn toggle_is_an_involution() {
-        assert_eq!(Locale::En.toggle(), Locale::Zh);
-        assert_eq!(Locale::Zh.toggle().toggle(), Locale::Zh);
+    fn recent_folders_are_parsed_from_lines() {
+        assert_eq!(
+            parse_recent_folders(" D:/avatars \n\nC:/Users/me/Downloads\n"),
+            vec![PathBuf::from("D:/avatars"), PathBuf::from("C:/Users/me/Downloads")]
+        );
+        assert!(parse_recent_folders(" \n").is_empty());
+        assert_eq!(
+            parse_recent_folders("\u{feff}D:/avatars\n"),
+            vec![PathBuf::from("D:/avatars")]
+        );
     }
 
     #[test]
-    fn both_dictionaries_have_ten_sections() {
-        assert_eq!(strings(Locale::En).sections.len(), 10);
-        assert_eq!(strings(Locale::Zh).sections.len(), 10);
+    fn remembering_a_folder_moves_it_to_the_front_without_duplicates() {
+        let mut list = vec![PathBuf::from("C:/one"), PathBuf::from("C:/two")];
+        push_recent_folder(&mut list, Path::new("C:/two"));
+        assert_eq!(list, vec![PathBuf::from("C:/two"), PathBuf::from("C:/one")]);
+        for name in ["a", "b", "c", "d", "e", "f"] {
+            push_recent_folder(&mut list, Path::new(&format!("C:/{name}")));
+        }
+        assert_eq!(list.len(), RECENT_LIMIT);
+        assert_eq!(list[0], PathBuf::from("C:/f"));
+    }
+
+    #[test]
+    fn codes_match_the_page_storage_values() {
+        assert_eq!(Locale::En.code(), "en");
+        assert_eq!(Locale::Zh.code(), "zh");
+    }
+
+    #[test]
+    fn both_locales_have_a_window_title() {
+        assert!(!strings(Locale::En).app_title.is_empty());
+        assert!(!strings(Locale::Zh).app_title.is_empty());
+    }
+
+    #[test]
+    fn webview_storage_lives_next_to_the_settings() {
+        assert!(webview_data_dir().ends_with("webview"));
+        assert!(webview_data_dir().starts_with(settings_dir()));
     }
 }
