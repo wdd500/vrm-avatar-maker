@@ -3,6 +3,7 @@
 // moustache, beard, glasses and visors, eyebrows, clothes and makeup. The recipe is stored in the VRM,
 // so "Open VRM" brings it back.
 // Assets: pipeline/make_parts.sh + pipeline/export_web_assets.py write web/assets/.
+// UI text goes through i18n.js (English / Simplified Chinese); ids and logic never change.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { fetchRetry, loadBase, morphBody, loadItem, fitItem, visibleBodyIndices, ageYears, skinBucket, skinGender } from "../lib/avatar-core.js";
@@ -10,6 +11,7 @@ import { fitRig, tPose, skinPositions, smoothNormals, encodeImage, writeVRM } fr
 import { addHairSprings, springBoneExtension } from "../lib/springs.js";
 import { skirtSkin } from "../lib/cloth.js";
 import { loadLandmarker, loadHairSegmenter, findHair, facePoints, alignFlat, solveBounded, sampleColors, toLinear, toSRGB, luminance, lightness } from "../lib/photo-fit.js";
+import { t, L, modifier, modifierGroup, onChange as onLangChange } from "./i18n.js";
 
 const A = "../assets/";
 const MAX_TRIANGLES = 40000;  // So Many Rooms' AVATAR_BUDGET
@@ -537,7 +539,7 @@ $("name").addEventListener("input", () => { recipe.name = $("name").value; });
 
 function showValues() {
   $("v-gender").textContent = recipe.body.gender.toFixed(2);
-  $("v-age").textContent = ageYears(recipe.body.age) + " y";
+  $("v-age").textContent = ageYears(recipe.body.age) + t("unit.y");
   $("v-muscle").textContent = recipe.body.muscle.toFixed(2);
   $("v-weight").textContent = recipe.body.weight.toFixed(2);
   const sum = RACES.reduce((s, r) => s + recipe.body.race[r], 0) || 1;
@@ -546,10 +548,10 @@ function showValues() {
 
 function tile(label, thumb, on, click) {
   const b = document.createElement("button");
-  b.className = "tile" + (on ? " on" : ""); b.title = label;
+  b.className = "tile" + (on ? " on" : ""); b.title = L(label);
   // Thumbnails load when their section is opened (showThumbs): lazy loading alone still fetches
   // images inside closed <details>.
-  b.innerHTML = (thumb ? `<img loading="lazy" data-src="${thumb}" alt="">` : "") + `<span>${label}</span>`;
+  b.innerHTML = (thumb ? `<img loading="lazy" data-src="${thumb}" alt="">` : "") + `<span>${L(label)}</span>`;
   b.addEventListener("click", click);
   return b;
 }
@@ -599,7 +601,7 @@ function renderSwatches() {
   const eyes = $("eyes"); eyes.replaceChildren();
   for (const [name, file] of Object.entries(index.eyeColors)) {
     const b = document.createElement("button");
-    b.className = "swatch" + (recipe.eyes === name ? " on" : ""); b.title = name;
+    b.className = "swatch" + (recipe.eyes === name ? " on" : ""); b.title = L(name);
     // Each eye texture holds two eyeballs; zoom onto one iris (center 70%, 30%; about 23% wide).
     const size = 28 / 0.25;
     b.style.backgroundImage = `url(${A}thumbs/eye_${name}.jpg)`; b.style.backgroundSize = `${size}px`;  // small copy
@@ -612,35 +614,35 @@ function renderSwatches() {
   }
   const hair = $("hair-color"); hair.replaceChildren();
   const natural = document.createElement("button");
-  natural.className = "swatch natural" + (recipe.hair.color ? "" : " on"); natural.title = "As made";
+  natural.className = "swatch natural" + (recipe.hair.color ? "" : " on"); natural.title = t("sw.asmade");
   natural.addEventListener("click", () => setHairColor(null));
   hair.append(natural);
   for (const [name, color] of Object.entries({ ...HAIR_COLORS, ...FANTASY_HAIR })) {
     const b = document.createElement("button");
-    b.className = "swatch" + (recipe.hair.color === color ? " on" : ""); b.title = name; b.style.background = color;
+    b.className = "swatch" + (recipe.hair.color === color ? " on" : ""); b.title = L(name); b.style.background = color;
     b.addEventListener("click", () => setHairColor(color));
     hair.append(b);
   }
   const custom = document.createElement("input");
-  custom.type = "color"; custom.title = "Other color"; custom.value = recipe.hair.color ?? "#5e4029";
+  custom.type = "color"; custom.title = t("sw.other"); custom.value = recipe.hair.color ?? "#5e4029";
   custom.addEventListener("input", () => setHairColor(custom.value, true));
   hair.append(custom);
 }
 function renderSkinColors() {
   const box = $("skin-color"); box.replaceChildren();
   const natural = document.createElement("button");
-  natural.className = "swatch" + (recipe.skin.color ? "" : " on"); natural.title = "Natural (skin tone slider)";
+  natural.className = "swatch" + (recipe.skin.color ? "" : " on"); natural.title = t("sw.natural");
   natural.style.background = "linear-gradient(135deg, var(--tone-light), var(--tone-dark))";
   natural.addEventListener("click", () => setSkinColor(null));
   box.append(natural);
   for (const [name, color] of Object.entries(SKIN_COLORS)) {
     const b = document.createElement("button");
-    b.className = "swatch" + (recipe.skin.color === color ? " on" : ""); b.title = name; b.style.background = color;
+    b.className = "swatch" + (recipe.skin.color === color ? " on" : ""); b.title = L(name); b.style.background = color;
     b.addEventListener("click", () => setSkinColor(color));
     box.append(b);
   }
   const custom = document.createElement("input");
-  custom.type = "color"; custom.title = "Other color"; custom.value = recipe.skin.color ?? "#5fa85a";
+  custom.type = "color"; custom.title = t("sw.other"); custom.value = recipe.skin.color ?? "#5fa85a";
   custom.addEventListener("input", () => setSkinColor(custom.value, true));
   box.append(custom);
 }
@@ -831,19 +833,19 @@ let photoBias = null;
  * depth and the chin's profile, which a straight-on photo can't. Colors come from the most frontal. */
 async function fromPhotos(photos, say) {
   endPreview();
-  say("Loading the face finder (about 17 MB the first time)…");
+  say(t("photo.loadFace"));
   showPhotos(photos.map((photo) => ({ photo })));
   const lm = await loadLandmarker();
   photoBias ??= await fetchRetry(new URL("../lib/photo-bias.json", import.meta.url)).then((r) => r.json()).catch(() => null);
-  say("Finding the face…");
+  say(t("photo.finding"));
   const views = photos.map((p) => findFace(lm, p)).filter(Boolean);
-  if (!views.length) throw new Error("No face found. Try a photo looking straight at the camera, in good light.");
+  if (!views.length) throw new Error(t("photo.noFace"));
   showPhotos(views);
   // Face shape and ancestry.
   recipe.face = {};
   const vars = fitVariables(), lo = vars.map((v) => v.lo), hi = vars.map((v) => v.hi);
-  const measure = () => { refit(PHOTO_SLOTS); const f = ourFacePoints(lm); if (!f) throw new Error("Couldn't measure our own face"); return f; };
-  say(views.length > 1 ? "Finding the head's angle in each photo…" : "Finding the head's angle…");
+  const measure = () => { refit(PHOTO_SLOTS); const f = ourFacePoints(lm); if (!f) throw new Error(t("photo.noMeasure")); return f; };
+  say(views.length > 1 ? t("photo.angleAll") : t("photo.angleOne"));
   for (const v of views) {
     Object.assign(faceView, { yaw: 0, pitch: 0 });
     Object.assign(v, photoWeights(v.theirs, measure()));
@@ -852,7 +854,7 @@ async function fromPhotos(photos, say) {
     await new Promise((r) => setTimeout(r, 0));
   }
   for (let round = 0; round < 3; round++) {
-    say(`Matching the face shape (round ${round + 1} of 3)…`);
+    say(t("photo.matching", { round: round + 1 }));
     await new Promise((r) => setTimeout(r, 0));
     const x = vars.map((v) => v.get()), r = [], wt = [], J = vars.map(() => []);
     for (const v of views) {
@@ -893,14 +895,14 @@ async function fromPhotos(photos, say) {
   }
   if (hair && hair.cover < 0.12) {  // bald or shaved
     recipe.hair.style = null;
-    notes.push("no hair on top, so none on the avatar");
+    notes.push(t("photo.noteNoHair"));
   } else if (pc.hair) {
     if (hair && !recipe.hair.style) recipe.hair.style = DEFAULT_RECIPE.hair.style;  // brought to our light: by the white of the eyes, or else by the skin
     const gain = Math.min(1.4, Math.max(0.8, pc.sclera && oc?.sclera ? luminance(oc.sclera) / luminance(pc.sclera)
       : oc?.skin && pc.skin ? luminance(oc.skin) / luminance(pc.skin) : 1));
     recipe.hair.color = "#" + pc.hair.map((c) => Math.min(255, toSRGB(Math.min(1, toLinear(c) * gain))).toString(16).padStart(2, "0")).join("");
-  } else notes.push("hair color left as it was (none found above the forehead)");
-  if (views.length < photos.length) notes.push(`no face found in ${photos.length - views.length} of the photos`);
+  } else notes.push(t("photo.noteHairAsIs"));
+  if (views.length < photos.length) notes.push(t("photo.noteNoFaceIn", { n: photos.length - views.length }));
   await applyRecipe(structuredClone(recipe));
   setCamera("face");
   return notes;
@@ -964,12 +966,12 @@ let webcam = null;  // { stream, stop: true when cancelled }
 let photoRun = 0;  // goes up on each start and on Cancel: a camera that opens after a Cancel is closed again
 const SIDE = [15, 35];  // degrees of head turn for the side shots
 const SHOTS = [
-  { say: "Look straight into the camera", hint: (yaw) => (Math.abs(yaw) < 7 ? null : "Turn to face the camera") },
-  { say: "Turn your head a little to one side, eyes still on the camera",
-    hint: (yaw) => (Math.abs(yaw) < SIDE[0] ? "A bit more" : Math.abs(yaw) > SIDE[1] ? "Not quite so far" : null) },
-  { say: "Now a little to the other side, eyes still on the camera",
-    hint: (yaw, side) => (Math.sign(yaw) === Math.sign(side) && Math.abs(yaw) > 7 ? "The other side" :
-      Math.abs(yaw) < SIDE[0] ? "A bit more" : Math.abs(yaw) > SIDE[1] ? "Not quite so far" : null) },
+  { say: t("cam.shot1"), hint: (yaw) => (Math.abs(yaw) < 7 ? null : t("cam.shot1h")) },
+  { say: t("cam.shot2"),
+    hint: (yaw) => (Math.abs(yaw) < SIDE[0] ? t("cam.hintMore") : Math.abs(yaw) > SIDE[1] ? t("cam.hintFar") : null) },
+  { say: t("cam.shot3"),
+    hint: (yaw, side) => (Math.sign(yaw) === Math.sign(side) && Math.abs(yaw) > 7 ? t("cam.hintOther") :
+      Math.abs(yaw) < SIDE[0] ? t("cam.hintMore") : Math.abs(yaw) > SIDE[1] ? t("cam.hintFar") : null) },
 ];
 const HOLD = 2.4;  // seconds held still for a shot (the countdown)
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -987,14 +989,14 @@ function camSay(big, small = "") {
 function camSteps(now, done) {
   [...$("cam-steps").children].forEach((el, i) => {
     el.className = i < done ? "done" : i === now ? "now" : "";
-    el.textContent = (i < done ? "✓ " : `${i + 1} `) + ["Straight", "Turned", "Other way"][i];
+    el.textContent = (i < done ? "✓ " : `${i + 1} `) + [t("cam.step1"), t("cam.step2"), t("cam.step3")][i];
   });
 }
 async function cameraShots(say, run) {
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't use the camera here (it needs a secure page: https, or localhost). Choose photos instead.");
-  say("Waiting for the camera…");
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error(t("cam.errNoMedia"));
+  say(t("cam.waiting"));
   const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false })
-    .catch(() => { throw new Error("No camera, or it wasn't allowed. Choose photos instead."); });
+    .catch(() => { throw new Error(t("cam.errNoCam")); });
   if (run !== photoRun) { stream.getTracks().forEach((t) => t.stop()); return null; }
   const me = webcam = { stream, stop: false };
   const video = $("photo-video");
@@ -1003,11 +1005,11 @@ async function cameraShots(say, run) {
   $("photo-cam").hidden = false; $("photo-canvas").hidden = true; say("");
   await video.play();
   camSteps(-1, 0); $("cam-count").textContent = "";
-  camSay("Getting ready…", "Loading the face finder (about 17 MB the first time)");
+  camSay(t("cam.getReady"), t("cam.getReadySub"));
   const lm = await loadLandmarker();
   if (me.stop) return null;
   // Wait for Start.
-  camSay("Three photos: straight on, then turned a little each way", "Keep your eyes on the camera, and a neutral face. Press Start when ready.");
+  camSay(t("cam.three"), t("cam.threeSub"));
   $("cam-go").hidden = false;
   await new Promise((resolve) => { $("cam-go").onclick = resolve; const t = setInterval(() => { if (me.stop) { clearInterval(t); resolve(); } }, 200); });
   $("cam-go").hidden = true;
@@ -1027,11 +1029,11 @@ async function cameraShots(say, run) {
       frame.getContext("2d").drawImage(video, 0, 0);
       if (take) break;
       const yaw = facePoints(lm, frame)?.turn?.yaw;
-      const hint = yaw == null ? "Can't see your face" : shot.hint(yaw, side);
+      const hint = yaw == null ? t("cam.seeFace") : shot.hint(yaw, side);
       if (hint) { since = null; $("cam-count").textContent = ""; camSay(shot.say, hint); continue; }
       since ??= performance.now();
       const left = HOLD - (performance.now() - since) / 1000;
-      camSay(shot.say, "Hold it there");
+      camSay(shot.say, t("cam.hold"));
       $("cam-count").textContent = left > 0 ? Math.ceil(left / (HOLD / 3)) : "";
       if (left <= 0) { if (n === 1) side = yaw || 1; break; }
     }
@@ -1040,7 +1042,7 @@ async function cameraShots(say, run) {
     shots.push(frame);
     $("cam-count").textContent = "";
     $("cam-flash").classList.add("on"); requestAnimationFrame(() => requestAnimationFrame(() => $("cam-flash").classList.remove("on")));
-    camSteps(-1, n + 1); camSay(`✓ Photo ${n + 1} of 3 taken`, n < 2 ? "Next one coming up…" : "All done");
+    camSteps(-1, n + 1); camSay(t("cam.taken", { n: n + 1 }), n < 2 ? t("cam.next") : t("cam.allDone"));
     $("photo-take").hidden = true;
     await pause(1300);
     if (me.stop) return null;
@@ -1056,7 +1058,7 @@ function photoStep(step) {  // "start": choose the camera or photos; "busy"; "do
   $("photo-start").hidden = step !== "start";
   $("photo-canvas").hidden = step === "start" || !!webcam;
   $("photo-undo").hidden = step !== "done" || !photoBefore;
-  $("photo-done").textContent = step === "done" ? "Done" : "Cancel";
+  $("photo-done").textContent = step === "done" ? t("photo.done") : t("photo.cancel");
   $("photo-done").disabled = false;
 }
 async function runPhotoFit(getPhotos) {
@@ -1069,8 +1071,7 @@ async function runPhotoFit(getPhotos) {
     $("photo-done").disabled = true;
     const notes = await fromPhotos(photos, photoSay);
     photoBefore = before;
-    photoSay("Done (this is a beta). Face shape, ancestry mix, skin tone, eye and hair color now follow the photo" + (photos.length > 1 ? "s" : "") +
-      (notes.length ? ` (${notes.join("; ")})` : "") + ". Hair style and clothes are yours to pick. It's a resemblance, not a likeness: adjust anything you like.");
+    photoSay(t("photo.doneMsg", { s: photos.length > 1 ? "s" : "", notes: notes.length ? notes.join("; ") : "" }));
   } catch (err) {
     stopCamera(); failed = true;
     photoSay(err.message);
@@ -1080,7 +1081,7 @@ async function runPhotoFit(getPhotos) {
 }
 $("photo").addEventListener("click", () => {
   $("photo-box").hidden = false; photoBefore = null; photoStep("start");
-  photoSay("Take three quick shots with the camera (straight on, then turned a little each way), or choose one or more photos of the same face.");
+  photoSay(t("photo.intro"));
 });
 $("photo-pick").addEventListener("click", () => $("photo-file").click());
 $("photo-camera").addEventListener("click", () => runPhotoFit((run) => cameraShots(photoSay, run)));
@@ -1131,9 +1132,9 @@ $("share").addEventListener("click", async () => {
     const link = await recipeLink();
     history.replaceState(null, "", link);
     if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: recipe.name || "My avatar", url: link });
-    else { await navigator.clipboard.writeText(link); $("status").textContent = "Link copied: it opens this avatar in the maker."; }
+    else { await navigator.clipboard.writeText(link); $("status").textContent = t("share.copied"); }
   } catch (err) {
-    if (err.name !== "AbortError") $("status").textContent = "Couldn't copy the link; it's in the address bar now.";
+    if (err.name !== "AbortError") $("status").textContent = t("share.fail");
   }
 });
 
@@ -1141,16 +1142,16 @@ function buildFaceSliders() {
   const box = $("face-shape"); box.replaceChildren();
   let group = null;
   for (const m of base.modifiers) {
-    if (m.group !== group) { group = m.group; const h = document.createElement("div"); h.className = "sub"; h.textContent = group; box.append(h); }
+    if (m.group !== group) { group = m.group; const h = document.createElement("div"); h.className = "sub"; h.textContent = modifierGroup(group); box.append(h); }
     const label = document.createElement("label"); label.className = "slider";
-    label.innerHTML = `${m.label} <span></span><input type="range" min="${m.decr ? -1 : 0}" max="1" step="0.01">`;
+    label.innerHTML = `${modifier(m)} <span></span><input type="range" min="${m.decr ? -1 : 0}" max="1" step="0.01">`;
     const input = label.querySelector("input"), out = label.querySelector("span");
     input.dataset.mod = m.id;
     input.addEventListener("input", () => { recipe.face[m.id] = +input.value; out.textContent = (+input.value).toFixed(2); refit(); });
     input.addEventListener("dblclick", () => { input.value = 0; input.dispatchEvent(new Event("input")); });
     box.append(label);
   }
-  const reset = document.createElement("button"); reset.className = "plain"; reset.textContent = "Reset face shape";
+  const reset = document.createElement("button"); reset.className = "plain"; reset.textContent = t("face.reset");
   reset.style.marginTop = "8px";
   reset.addEventListener("click", () => { recipe.face = {}; syncFaceSliders(); refit(); });
   box.append(reset);
@@ -1161,7 +1162,7 @@ function syncFaceSliders() {
     input.previousElementSibling.textContent = (+input.value).toFixed(2);
   }
 }
-$("brow-height").addEventListener("input", () => { recipe.eyebrowHeight = +$("brow-height").value; $("v-brow-height").textContent = recipe.eyebrowHeight.toFixed(1) + " cm"; refit(); });
+$("brow-height").addEventListener("input", () => { recipe.eyebrowHeight = +$("brow-height").value; $("v-brow-height").textContent = recipe.eyebrowHeight.toFixed(1) + t("unit.cm"); refit(); });
 
 function setHairColor(color, keepSwatches) {
   recipe.hair.color = color;
@@ -1174,7 +1175,7 @@ function syncControls() {
   for (const id of SLIDERS) $(id).value = recipe.body[id];
   for (const r of RACES) $(r).value = recipe.body.race[r];
   $("tone").value = recipe.skin.tone;
-  $("brow-height").value = recipe.eyebrowHeight; $("v-brow-height").textContent = recipe.eyebrowHeight.toFixed(1) + " cm";
+  $("brow-height").value = recipe.eyebrowHeight; $("v-brow-height").textContent = recipe.eyebrowHeight.toFixed(1) + t("unit.cm");
   renderSkinColors(); syncFaceSliders();
   for (const name of ["eyeshadow", "lips", "nails"]) { $(`mk-${name}`).value = recipe.makeup[name].amount; $(`mc-${name}`).value = recipe.makeup[name].color; }
   $("name").value = recipe.name ?? "";
@@ -1186,8 +1187,9 @@ function updateStatus() {
   const body = bodyGeom.index.count / 3;
   const total = body + [...worn.values()].reduce((s, e) => s + e.item.info.triangles, 0);
   const over = total > MAX_TRIANGLES;
-  $("status").innerHTML = `<span class="${over ? "bad" : ""}">${total.toLocaleString()} triangles</span> of ${MAX_TRIANGLES.toLocaleString()} allowed` +
-    (over ? " — too many for So Many Rooms; pick lighter hair, beard or clothes" : "");
+  $("status").innerHTML = `<span class="${over ? "bad" : ""}">${t("status.count", { total: total.toLocaleString() })}</span>` +
+    t("status.of", { max: MAX_TRIANGLES.toLocaleString() }) +
+    (over ? t("status.toomany") : "");
   for (const b of downloadButtons()) b.disabled = over;
   return total;
 }
@@ -1195,7 +1197,20 @@ function updateStatus() {
 // Expressions (VRM presets built from the face shapes, same mapping as the export).
 buildFaceSliders();
 const exprSelect = $("expr");
-for (const name of Object.keys(base.expressions)) exprSelect.append(new Option(name.replace("_", " "), name));
+for (const name of Object.keys(base.expressions)) exprSelect.append(new Option(L(name.replace("_", " ")), name));
+// Language changes repaint the parts built in JS (tiles, sliders, expressions, status).
+onLangChange(() => {
+  showValues();  // values with units (age "25 y", not "25 岁") are built in JS
+  for (const c of ITEM_SLOTS) renderTiles(c);
+  renderPresets().catch(() => {});
+  renderSwatches(); renderSkinColors();
+  buildFaceSliders(); syncFaceSliders();
+  const neutral = exprSelect.querySelector("option");
+  if (neutral) neutral.textContent = t("expr.neutral");
+  for (const o of [...exprSelect.options].slice(1)) o.textContent = L(o.value.replace("_", " "));
+  if (!previewing) updateStatus();
+  photoStep($("photo-box").hidden ? "start" : ($("photo-undo").hidden ? "busy" : "done"));
+});
 function applyExpression(weights) {
   for (const mesh of [bodyMesh, ...[...worn.values()].map((e) => e.mesh)]) {
     const dict = mesh.morphTargetDictionary, inf = mesh.morphTargetInfluences;
@@ -1281,7 +1296,7 @@ function downloadButtons() { return ["download", "download-glb", "panel-glb", "s
 async function download(asGLB, button) {
   const label = button.textContent;
   for (const b of downloadButtons()) b.disabled = true;
-  button.textContent = "Building…";
+  button.textContent = t("dl.building");
   try {
     const vrm = await exportVRM();
     const url = URL.createObjectURL(new Blob([asGLB ? plainGLB(vrm) : vrm], { type: "model/gltf-binary" }));
@@ -1330,13 +1345,13 @@ function startHandoff() {
         if (next) { endPreview(); await applyRecipe({ ...next, name: String(msg.name ?? next.name ?? recipe.name ?? "").slice(0, 60) }); }
         else if (typeof msg.name === "string") { recipe.name = msg.name.slice(0, 60); $("name").value = recipe.name; }
       } catch (err) {
-        $("status").textContent = `Your avatar from ${handoff.label} couldn't be opened here: ${err.message} Starting from this one instead.`;
+        $("status").textContent = t("handoff.openErr", { host: handoff.label, err: err.message });
       }
     } else if (kind === "received") {
       const box = $("send");
-      if (msg.ok === false) { $("status").textContent = `${handoff.label} didn't take the avatar` + (msg.error ? `: ${String(msg.error).slice(0, 200)}` : "."); box.textContent = `Send to ${handoff.label}`; updateStatus(); return; }
-      box.textContent = `Sent to ${handoff.label} ✓`;
-      $("status").textContent = `Sent to ${handoff.label}.` + (window.opener ? " This window closes now." : "");
+      if (msg.ok === false) { $("status").textContent = t("handoff.rejected", { host: handoff.label }) + (msg.error ? `: ${String(msg.error).slice(0, 200)}` : "."); box.textContent = t("handoff.send", { host: handoff.label }); updateStatus(); return; }
+      box.textContent = t("handoff.sentLabel", { host: handoff.label });
+      $("status").textContent = t("handoff.sentStatus", { host: handoff.label }) + (window.opener ? t("handoff.closes") : "");
       if (window.opener) setTimeout(() => window.close(), 1200);
     }
   });
@@ -1348,30 +1363,30 @@ function startHandoff() {
 }
 function showSend() {
   const b = $("send");
-  b.hidden = false; b.textContent = `Send to ${handoff.label}`;
-  b.title = `Hands this avatar straight to ${handoff.origin} (the page that opened the maker)`;
+  b.hidden = false; b.textContent = t("handoff.send", { host: handoff.label });
+  b.title = t("handoff.send.title", { host: handoff.origin });
 }
 $("send").addEventListener("click", async () => {
   if (!handoff) return;
-  if (window.opener ? window.opener.closed : false) { $("status").textContent = `The ${handoff.label} page that opened this is gone. Download the VRM instead.`; return; }
+  if (window.opener ? window.opener.closed : false) { $("status").textContent = t("handoff.gone", { host: handoff.label }); return; }
   for (const b of downloadButtons()) b.disabled = true;
-  $("send").textContent = "Building…";
+  $("send").textContent = t("dl.building");
   try {
     const vrm = await exportVRM();
-    if (!handoff.post({ type: HANDOFF + "avatar", format: "vrm1", name: recipe.name ?? "", vrm }, [vrm])) throw new Error("couldn't reach the page");
-    $("send").textContent = "Sent, waiting for an answer…";
+    if (!handoff.post({ type: HANDOFF + "avatar", format: "vrm1", name: recipe.name ?? "", vrm }, [vrm])) throw new Error(t("handoff.reach"));
+    $("send").textContent = t("handoff.waiting");
   } catch (err) {
-    $("status").textContent = `Couldn't send to ${handoff.label} (${err.message}). Download the VRM instead.`;
-    $("send").textContent = `Send to ${handoff.label}`;
+    $("status").textContent = t("handoff.fail", { host: handoff.label, err: err.message });
+    $("send").textContent = t("handoff.send", { host: handoff.label });
   } finally { updateStatus(); }
 });
 
 function readRecipe(buffer) {
   const dv = new DataView(buffer);
-  if (dv.getUint32(0, true) !== 0x46546c67) throw new Error("Not a VRM/GLB file");
+  if (dv.getUint32(0, true) !== 0x46546c67) throw new Error(t("open.notvrm"));
   const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, dv.getUint32(12, true))));
   const found = json.asset?.extras?.avatarEditorRecipe;
-  if (!found) throw new Error("This avatar was made with another tool. Only avatars made here can be reopened for editing; yours can still be used as it is. (Fix my VRM, linked below, only matters if it's over So Many Rooms' size limits.)");
+  if (!found) throw new Error(t("open.otherTool"));
   if (found.editor === "AvatarEditor") return found;
   // A Blender-pipeline recipe (pipeline/recipes/): carry over the body; parts use defaults.
   return { ...structuredClone(DEFAULT_RECIPE), name: found.name ?? "", body: { ...DEFAULT_RECIPE.body, ...found.body } };
@@ -1427,7 +1442,7 @@ window.avatarEditor = { exportVRM, applyRecipe, calibratePhotos, fromPhotos, cam
 // anything in the panel goes back to editing; the expression menu and "Blink and talk" drive the preview.
 async function showPreview() {
   const job = ++previewJob;
-  $("preview").textContent = "Building…";
+  $("preview").textContent = t("dl.building");
   try {
     const [{ createPreview }, buffer] = await Promise.all([import("../lib/preview.js"), exportVRM()]);
     if (job !== previewJob) return;
@@ -1437,11 +1452,11 @@ async function showPreview() {
     previewing = true; avatar.visible = false;
     if (lastCamera === "face") setCamera("face");
     $("preview").classList.add("active"); $("poses").hidden = false;
-    $("status").textContent = `Preview of the download: ${info.springJoints ? "hair physics, " : ""}eyes follow you, blinking. Change anything to edit again.`;
+    $("status").textContent = t("preview.status", { hair: info.springJoints ? t("preview.hair") : "" });
   } catch (err) {
-    $("status").textContent = "Preview failed: " + err.message;
+    $("status").textContent = t("preview.fail") + err.message;
   } finally {
-    $("preview").textContent = "Preview";
+    $("preview").textContent = t("cam.preview");
   }
 }
 function endPreview() {

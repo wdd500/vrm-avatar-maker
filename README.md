@@ -6,6 +6,11 @@ avatars are yours to use anywhere.
 
 Try it: **https://avatars.somanyrooms.com/**
 
+**Windows, completely offline:** copy `vrm-local-web/` anywhere and double-click `start-local.cmd`.
+It opens this editor in your browser in Chinese (switch with `EN / 中文` in the panel header), with all
+assets included and no install, server setup or internet. Close the console window to stop it. See
+`vrm-local-web/README.md`.
+
 ![The maker: ready-made avatars on the left, the avatar on the right](docs/editor.jpg)
 
 It was made for meeting avatars in [So Many Rooms](https://somanyrooms.com), so every download fits
