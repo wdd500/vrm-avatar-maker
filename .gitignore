@@ -5,3 +5,4 @@ tools/devserver/.cert/
 
 target/
 .100x/
+releases/
